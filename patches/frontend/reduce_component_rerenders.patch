@@ -1,79 +1,5 @@
-diff --git a/src/components/entity/ha-statistic-picker.ts b/src/components/entity/ha-statistic-picker.ts
-index 6e38996..bc85fb3 100644
---- a/src/components/entity/ha-statistic-picker.ts
-+++ b/src/components/entity/ha-statistic-picker.ts
-@@ -501,6 +501,28 @@ export class HaStatisticPicker extends LitElement {
-     `;
-   };
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("autofocus") || changedProps.has("disabled") || changedProps.has("required") ||
-+        changedProps.has("label") || changedProps.has("value") || changedProps.has("helper") ||
-+        changedProps.has("placeholder") || changedProps.has("allowCustomEntity") ||
-+        changedProps.has("hideClearIcon") || changedProps.has("statisticIds") ||
-+        changedProps.has("includeStatisticsUnitOfMeasurement") ||
-+        changedProps.has("includeUnitClass") || changedProps.has("includeDeviceClass") ||
-+        changedProps.has("entitiesOnly") || changedProps.has("excludeStatistics")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    return (
-+      oldHass.localize !== this.hass!.localize ||
-+      oldHass.states !== this.hass!.states ||
-+      oldHass.entities !== this.hass!.entities ||
-+      oldHass.devices !== this.hass!.devices ||
-+      oldHass.areas !== this.hass!.areas ||
-+      oldHass.floors !== this.hass!.floors ||
-+      oldHass.userData !== this.hass!.userData
-+    );
-+  }
-+
-   protected render() {
-     const placeholder =
-       this.placeholder ??
-diff --git a/src/components/entity/state-info.ts b/src/components/entity/state-info.ts
-index 16e93c1..0919f8f 100644
---- a/src/components/entity/state-info.ts
-+++ b/src/components/entity/state-info.ts
-@@ -1,4 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
-+import type { PropertyValues } from "lit";
- import { css, html, LitElement, nothing } from "lit";
- import { customElement, property } from "lit/decorators";
- import { styleMap } from "lit/directives/style-map";
-@@ -17,6 +18,30 @@ class StateInfo extends LitElement {
- 
-   @property() public color?: string;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (
-+      changedProps.has("stateObj") ||
-+      changedProps.has("inDialog") ||
-+      changedProps.has("color")
-+    ) {
-+      return true;
-+    }
-+    if (!changedProps.has("hass")) {
-+      return false;
-+    }
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) {
-+      return true;
-+    }
-+    if (
-+      oldHass.localize !== this.hass.localize ||
-+      oldHass.formatEntityName !== this.hass.formatEntityName
-+    ) {
-+      return true;
-+    }
-+    return false;
-+  }
-+
-   protected render() {
-     if (!this.hass || !this.stateObj) {
-       return nothing;
 diff --git a/src/panels/lovelace/badges/hui-entity-badge.ts b/src/panels/lovelace/badges/hui-entity-badge.ts
-index 64dd75b..b9a315a 100644
+index a45e5c9..6530e0b 100644
 --- a/src/panels/lovelace/badges/hui-entity-badge.ts
 +++ b/src/panels/lovelace/badges/hui-entity-badge.ts
 @@ -1,5 +1,6 @@
@@ -83,9 +9,9 @@ index 64dd75b..b9a315a 100644
  import { css, html, LitElement, nothing } from "lit";
  import { customElement, property, state } from "lit/decorators";
  import { classMap } from "lit/directives/class-map";
-@@ -153,6 +154,38 @@ export class HuiEntityBadge extends LitElement implements LovelaceBadge {
-     return imageUrl;
-   }
+@@ -135,6 +136,38 @@ export class HuiEntityBadge extends LitElement implements LovelaceBadge {
+     }
+   );
  
 +  protected shouldUpdate(changedProps: PropertyValues): boolean {
 +    if (changedProps.has("_config")) {
@@ -123,18 +49,18 @@ index 64dd75b..b9a315a 100644
      if (!this._config || !this.hass) {
        return nothing;
 diff --git a/src/panels/lovelace/cards/hui-discovered-devices-card.ts b/src/panels/lovelace/cards/hui-discovered-devices-card.ts
-index 1d7129a..2399c97 100644
+index 95e10c5..2a888b2 100644
 --- a/src/panels/lovelace/cards/hui-discovered-devices-card.ts
 +++ b/src/panels/lovelace/cards/hui-discovered-devices-card.ts
-@@ -20,6 +20,7 @@ import { showAddIntegrationDialog } from "../../config/integrations/show-add-int
- import type { HomeAssistant } from "../../../types";
- import { handleAction } from "../common/handle-action";
+@@ -28,6 +28,7 @@ import type {
+   HomeAssistantInternationalization,
+ } from "../../../types";
  import { hasAction } from "../common/has-action";
 +import { hasConfigChanged } from "../common/has-changed";
  import type { LovelaceCard, LovelaceGridOptions } from "../types";
  import { tileCardStyle } from "./tile/tile-card-style";
  import type { DiscoveredDevicesCardConfig } from "./types";
-@@ -156,6 +157,12 @@ export class HuiDiscoveredDevicesCard
+@@ -175,6 +176,12 @@ export class HuiDiscoveredDevicesCard
      }
    }
  
@@ -145,84 +71,10 @@ index 1d7129a..2399c97 100644
 +  }
 +
    protected render(): TemplateResult | typeof nothing {
-     if (!this._config || !this.hass || this.hidden) {
-       return nothing;
-diff --git a/src/panels/lovelace/cards/hui-distribution-card.ts b/src/panels/lovelace/cards/hui-distribution-card.ts
-index 8c34791..073e6fe 100644
---- a/src/panels/lovelace/cards/hui-distribution-card.ts
-+++ b/src/panels/lovelace/cards/hui-distribution-card.ts
-@@ -1,6 +1,6 @@
- import { mdiChartBox, mdiChevronDown, mdiChevronUp } from "@mdi/js";
- import type { HassEntity } from "home-assistant-js-websocket";
--import { css, html, LitElement, nothing, type TemplateResult } from "lit";
-+import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
- import { customElement, property, state } from "lit/decorators";
- import { classMap } from "lit/directives/class-map";
- import { styleMap } from "lit/directives/style-map";
-@@ -21,6 +21,7 @@ import type { HomeAssistant } from "../../../types";
- import { createEntityNotFoundWarning } from "../components/hui-warning";
- import { processConfigEntities } from "../common/process-config-entities";
- import { findEntities } from "../common/find-entities";
-+import { hasConfigOrEntitiesChanged } from "../common/has-changed";
- import type {
-   LovelaceCard,
-   LovelaceCardEditor,
-@@ -413,6 +414,14 @@ export class HuiDistributionCard
-     `;
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    return (
-+      hasConfigOrEntitiesChanged(this, changedProps) ||
-+      changedProps.size > 1 ||
-+      !changedProps.has("hass")
-+    );
-+  }
-+
-   protected render(): TemplateResult | typeof nothing {
-     if (!this._config || !this.hass) {
-       return nothing;
-diff --git a/src/panels/lovelace/cards/hui-home-summary-card.ts b/src/panels/lovelace/cards/hui-home-summary-card.ts
-index 0245a9e..dfb9eab 100644
---- a/src/panels/lovelace/cards/hui-home-summary-card.ts
-+++ b/src/panels/lovelace/cards/hui-home-summary-card.ts
-@@ -1,6 +1,6 @@
- import { endOfDay, startOfDay } from "date-fns";
- import type { UnsubscribeFunc } from "home-assistant-js-websocket";
--import { css, html, LitElement, nothing } from "lit";
-+import { css, html, LitElement, nothing, type PropertyValues } from "lit";
- import { customElement, property, state } from "lit/decorators";
- import { classMap } from "lit/directives/class-map";
- import { styleMap } from "lit/directives/style-map";
-@@ -29,6 +29,7 @@ import { SubscribeMixin } from "../../../mixins/subscribe-mixin";
- import type { HomeAssistant } from "../../../types";
- import { handleAction } from "../common/handle-action";
- import { hasAction } from "../common/has-action";
-+import { hasConfigChanged } from "../common/has-changed";
- import {
-   getSummaryLabel,
-   HOME_SUMMARIES_COLORS,
-@@ -357,6 +358,18 @@ export class HuiHomeSummaryCard
-     return "";
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("_energyData")) return true;
-+    if (hasConfigChanged(this, changedProps)) return true;
-+
-+    const oldHass = changedProps.get("hass");
-+    if (oldHass && oldHass.states !== this.hass!.states) {
-+      return true;
-+    }
-+
-+    return false;
-+  }
-+
-   protected render() {
-     if (!this._config || !this.hass) {
+     if (!this._config || this.hidden) {
        return nothing;
 diff --git a/src/panels/lovelace/cards/hui-humidifier-card.ts b/src/panels/lovelace/cards/hui-humidifier-card.ts
-index e672714..b943b22 100644
+index 38844e9..4d2b4a6 100644
 --- a/src/panels/lovelace/cards/hui-humidifier-card.ts
 +++ b/src/panels/lovelace/cards/hui-humidifier-card.ts
 @@ -15,6 +15,7 @@ import type { HomeAssistant } from "../../../types";
@@ -246,10 +98,10 @@ index e672714..b943b22 100644
      if (!this.hass || !this._config) {
        return nothing;
 diff --git a/src/panels/lovelace/cards/hui-picture-elements-card.ts b/src/panels/lovelace/cards/hui-picture-elements-card.ts
-index e774e3d..22f7584 100644
+index 1c3a58f..ed4b7fe 100644
 --- a/src/panels/lovelace/cards/hui-picture-elements-card.ts
 +++ b/src/panels/lovelace/cards/hui-picture-elements-card.ts
-@@ -12,6 +12,7 @@ import type {
+@@ -13,6 +13,7 @@ import type {
  } from "../../../data/lovelace/action_handler";
  import type { HomeAssistant } from "../../../types";
  import { findEntities } from "../common/find-entities";
@@ -257,7 +109,7 @@ index e774e3d..22f7584 100644
  import { actionHandler } from "../common/directives/action-handler-directive";
  import type { LovelaceElement, LovelaceElementConfig } from "../elements/types";
  import type { LovelaceCard, LovelaceCardEditor } from "../types";
-@@ -242,6 +243,20 @@ class HuiPictureElementsCard extends LitElement implements LovelaceCard {
+@@ -252,6 +253,20 @@ class HuiPictureElementsCard extends LitElement implements LovelaceCard {
      return seeds;
    }
  
@@ -279,18 +131,18 @@ index e774e3d..22f7584 100644
      if (!this.hass || !this._config) {
        return nothing;
 diff --git a/src/panels/lovelace/cards/hui-repairs-card.ts b/src/panels/lovelace/cards/hui-repairs-card.ts
-index a5ef197..e4b0cc5 100644
+index f448d12..27be6ee 100644
 --- a/src/panels/lovelace/cards/hui-repairs-card.ts
 +++ b/src/panels/lovelace/cards/hui-repairs-card.ts
-@@ -16,6 +16,7 @@ import { SubscribeMixin } from "../../../mixins/subscribe-mixin";
- import type { HomeAssistant } from "../../../types";
- import { handleAction } from "../common/handle-action";
+@@ -19,6 +19,7 @@ import type { RepairsIssue } from "../../../data/repairs";
+ import { subscribeRepairsIssueRegistry } from "../../../data/repairs";
+ import type { CurrentUser, HomeAssistantConfig } from "../../../types";
  import { hasAction } from "../common/has-action";
 +import { hasConfigChanged } from "../common/has-changed";
  import type { LovelaceCard, LovelaceGridOptions } from "../types";
  import { tileCardStyle } from "./tile/tile-card-style";
  import type { RepairsCardConfig } from "./types";
-@@ -111,6 +112,11 @@ export class HuiRepairsCard
+@@ -122,6 +123,11 @@ export class HuiRepairsCard extends LitElement implements LovelaceCard {
      }
    }
  
@@ -300,33 +152,10 @@ index a5ef197..e4b0cc5 100644
 +  }
 +
    protected render(): TemplateResult | typeof nothing {
-     if (!this._config || !this.hass || this.hidden) {
-       return nothing;
-diff --git a/src/panels/lovelace/cards/hui-starting-card.ts b/src/panels/lovelace/cards/hui-starting-card.ts
-index 45756f4..63e7986 100644
---- a/src/panels/lovelace/cards/hui-starting-card.ts
-+++ b/src/panels/lovelace/cards/hui-starting-card.ts
-@@ -8,6 +8,7 @@ import "../../../components/ha-card";
- import "../../../components/ha-spinner";
- import type { LovelaceCardConfig } from "../../../data/lovelace/config/card";
- import type { HomeAssistant } from "../../../types";
-+import { hasConfigChanged } from "../common/has-changed";
- import type { LovelaceCard } from "../types";
- 
- @customElement("hui-starting-card")
-@@ -32,6 +33,10 @@ export class HuiStartingCard extends LitElement implements LovelaceCard {
-     }
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    return hasConfigChanged(this, changedProps);
-+  }
-+
-   protected render() {
-     if (!this.hass) {
+     if (!this._config || this.hidden) {
        return nothing;
 diff --git a/src/panels/lovelace/cards/hui-thermostat-card.ts b/src/panels/lovelace/cards/hui-thermostat-card.ts
-index f0e7e52..0b9c33d 100644
+index 5afa39d..9f47bd9 100644
 --- a/src/panels/lovelace/cards/hui-thermostat-card.ts
 +++ b/src/panels/lovelace/cards/hui-thermostat-card.ts
 @@ -16,6 +16,7 @@ import type { HomeAssistant } from "../../../types";
@@ -350,10 +179,10 @@ index f0e7e52..0b9c33d 100644
      if (!this.hass || !this._config) {
        return nothing;
 diff --git a/src/panels/lovelace/cards/hui-tile-card.ts b/src/panels/lovelace/cards/hui-tile-card.ts
-index 74265d8..fb1ae1c 100644
+index 8395f4e..5c5931c 100644
 --- a/src/panels/lovelace/cards/hui-tile-card.ts
 +++ b/src/panels/lovelace/cards/hui-tile-card.ts
-@@ -32,6 +32,7 @@ import type { LovelaceCardFeatureContext } from "../card-features/types";
+@@ -30,6 +30,7 @@ import type { LovelaceCardFeatureContext } from "../card-features/types";
  import { findEntities } from "../common/find-entities";
  import { handleAction } from "../common/handle-action";
  import { hasAction } from "../common/has-action";
@@ -361,7 +190,7 @@ index 74265d8..fb1ae1c 100644
  import { createEntityNotFoundWarning } from "../components/hui-warning";
  import type {
    LovelaceCard,
-@@ -266,6 +267,11 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
+@@ -249,6 +250,11 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
      computeCardFeatureRows(config.features, this._featurePosition(config))
    );
  
@@ -373,40 +202,8 @@ index 74265d8..fb1ae1c 100644
    protected render() {
      if (!this._config || !this.hass) {
        return nothing;
-diff --git a/src/panels/lovelace/cards/hui-updates-card.ts b/src/panels/lovelace/cards/hui-updates-card.ts
-index 4060c58..70de333 100644
---- a/src/panels/lovelace/cards/hui-updates-card.ts
-+++ b/src/panels/lovelace/cards/hui-updates-card.ts
-@@ -17,6 +17,7 @@ import {
- import type { HomeAssistant } from "../../../types";
- import { handleAction } from "../common/handle-action";
- import { hasAction } from "../common/has-action";
-+import { hasConfigChanged } from "../common/has-changed";
- import type { LovelaceCard, LovelaceGridOptions } from "../types";
- import { tileCardStyle } from "./tile/tile-card-style";
- import type { UpdatesCardConfig } from "./types";
-@@ -105,6 +106,19 @@ export class HuiUpdatesCard extends LitElement implements LovelaceCard {
-     }
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (hasConfigChanged(this, changedProps)) {
-+      return true;
-+    }
-+
-+    if (!changedProps.has("hass")) {
-+      return false;
-+    }
-+
-+    const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
-+    return oldHass?.states !== this.hass?.states;
-+  }
-+
-   protected render(): TemplateResult | typeof nothing {
-     if (!this._config || !this.hass) {
-       return nothing;
 diff --git a/src/panels/lovelace/components/hui-generic-entity-row.ts b/src/panels/lovelace/components/hui-generic-entity-row.ts
-index c699c9d..616679e 100644
+index c3dfe49..3657978 100644
 --- a/src/panels/lovelace/components/hui-generic-entity-row.ts
 +++ b/src/panels/lovelace/components/hui-generic-entity-row.ts
 @@ -36,6 +36,56 @@ export class HuiGenericEntityRow extends LitElement {
@@ -467,30 +264,36 @@ index c699c9d..616679e 100644
      if (!this.hass || !this.config) {
        return nothing;
 diff --git a/src/panels/lovelace/components/hui-section-edit-mode.ts b/src/panels/lovelace/components/hui-section-edit-mode.ts
-index cf50d0e..4ee137c 100644
+index 68fcff3..b9bb0d0 100644
 --- a/src/panels/lovelace/components/hui-section-edit-mode.ts
 +++ b/src/panels/lovelace/components/hui-section-edit-mode.ts
-@@ -7,7 +7,7 @@ import {
-   mdiPencil,
-   mdiPlusCircleMultipleOutline,
+@@ -12,7 +12,7 @@ import {
+   mdiViewGridOutline,
  } from "@mdi/js";
+ import deepClone from "deep-clone-simple";
 -import type { CSSResultGroup, TemplateResult } from "lit";
 +import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
  import { LitElement, css, html, nothing } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../../../components/ha-dropdown";
-@@ -19,6 +19,7 @@ import "../../../components/ha-tooltip";
+ import { customElement, property, state } from "lit/decorators";
+ import { storage } from "../../../common/decorators/storage";
+@@ -28,6 +28,7 @@ import { isStrategySection } from "../../../data/lovelace/config/section";
  import { showConfirmationDialog } from "../../../dialogs/generic/show-dialog-box";
  import { haStyle } from "../../../resources/styles";
  import type { HomeAssistant } from "../../../types";
 +import { hasConfigChanged } from "../common/has-changed";
- import { deleteSection, duplicateSection } from "../editor/config-util";
- import { findLovelaceContainer } from "../editor/lovelace-path";
- import { showEditSectionDialog } from "../editor/section-editor/show-edit-section-dialog";
-@@ -37,6 +38,12 @@ export class HuiSectionEditMode extends LitElement {
-   @property({ type: Boolean, attribute: "is-strategy", reflect: true })
-   public isStrategy = false;
+ import { duplicateSection } from "../editor/config-util";
+ import type { LovelacePath } from "../editor/lovelace-path";
+ import {
+@@ -64,6 +65,18 @@ export class HuiSectionEditMode extends LitElement {
+   })
+   private _clipboard?: LovelaceSectionRawConfig;
  
++  protected shouldUpdate(changedProps: PropertyValues): boolean {
++    const oldLovelace = changedProps.get("lovelace");
++    if (oldLovelace && oldLovelace.hass !== this.lovelace.hass) return true;
++    return hasConfigChanged(this, changedProps);
++  }
++
 +  protected shouldUpdate(changedProps: PropertyValues): boolean {
 +    const oldLovelace = changedProps.get("lovelace");
 +    if (oldLovelace && oldLovelace.hass !== this.lovelace.hass) return true;
@@ -577,7 +380,7 @@ index ddc9c7f..6d53418 100644
      if (!this._config || !this.hass) {
        return nothing;
 diff --git a/src/panels/lovelace/heading-badges/hui-entity-heading-badge.ts b/src/panels/lovelace/heading-badges/hui-entity-heading-badge.ts
-index 1fa7e5f..00d55ab 100644
+index 6c6b9a6..70d9c2e 100644
 --- a/src/panels/lovelace/heading-badges/hui-entity-heading-badge.ts
 +++ b/src/panels/lovelace/heading-badges/hui-entity-heading-badge.ts
 @@ -1,5 +1,6 @@
@@ -606,188 +409,6 @@ index 1fa7e5f..00d55ab 100644
    protected render() {
      if (!this.hass || !this._config) {
        return nothing;
-diff --git a/src/state-display/ha-timer-remaining-time.ts b/src/state-display/ha-timer-remaining-time.ts
-index 6f3c609..b4e8352 100644
---- a/src/state-display/ha-timer-remaining-time.ts
-+++ b/src/state-display/ha-timer-remaining-time.ts
-@@ -25,6 +25,19 @@ class HaTimerRemainingTime extends ReactiveElement {
-     }
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("timeRemaining")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected update(changedProps: PropertyValues<this>) {
-     super.update(changedProps);
-     this.innerHTML =
-diff --git a/src/state-display/state-display.ts b/src/state-display/state-display.ts
-index c8d74c4..18eea54 100644
---- a/src/state-display/state-display.ts
-+++ b/src/state-display/state-display.ts
-@@ -1,6 +1,7 @@
- import memoizeOne from "memoize-one";
- import type { HassEntity } from "home-assistant-js-websocket";
- import type { TemplateResult } from "lit";
-+import type { PropertyValues } from "lit";
- import { html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import { join } from "lit/directives/join";
-@@ -259,6 +260,19 @@ class StateDisplay extends LitElement {
-     return this.hass!.formatEntityAttributeValue(stateObj, content);
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("content") || changedProps.has("name") || changedProps.has("dashUnavailable")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render() {
-     const stateObj = this.stateObj;
-     const contents = ensureArray(this._content);
-diff --git a/src/state-summary/state-card-alert.ts b/src/state-summary/state-card-alert.ts
-index d35c70d..e79bd79 100755
---- a/src/state-summary/state-card-alert.ts
-+++ b/src/state-summary/state-card-alert.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import { stateActive } from "../common/entity/state_active";
-@@ -16,6 +16,19 @@ class StateCardAlert extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-button.ts b/src/state-summary/state-card-button.ts
-index 7c7412f..0f5bbe1 100644
---- a/src/state-summary/state-card-button.ts
-+++ b/src/state-summary/state-card-button.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup } from "lit";
-+import type { CSSResultGroup, PropertyValues } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property, query } from "lit/decorators";
- import { computeDomain } from "../common/entity/compute_domain";
-@@ -21,6 +21,19 @@ export class StateCardButton extends LitElement {
- 
-   @query("ha-action-result") private _result!: HaActionResult;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render() {
-     const stateObj = this.stateObj;
-     return html`
-diff --git a/src/state-summary/state-card-climate.ts b/src/state-summary/state-card-climate.ts
-index f4fa2de..a666e64 100644
---- a/src/state-summary/state-card-climate.ts
-+++ b/src/state-summary/state-card-climate.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import "../components/entity/state-info";
- import "../components/ha-climate-state";
-@@ -15,6 +15,19 @@ class StateCardClimate extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-configurator.ts b/src/state-summary/state-card-configurator.ts
-index d6632cf..1123126 100644
---- a/src/state-summary/state-card-configurator.ts
-+++ b/src/state-summary/state-card-configurator.ts
-@@ -2,7 +2,7 @@ import type { HassEntity } from "home-assistant-js-websocket";
- import "../components/entity/state-info";
- import "../components/ha-button";
- import { customElement, property } from "lit/decorators";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { LitElement, css, html, nothing } from "lit";
- import type { HomeAssistant } from "../types";
- import { haStyle } from "../resources/styles";
-@@ -15,6 +15,19 @@ class StateCardConfigurator extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
 diff --git a/src/state-summary/state-card-content.ts b/src/state-summary/state-card-content.ts
 index b2c87e8..1dc9d5b 100644
 --- a/src/state-summary/state-card-content.ts
@@ -819,278 +440,8 @@ index b2c87e8..1dc9d5b 100644
    protected render() {
      let stateCard: string;
      if (!this.stateObj || !this.hass) return nothing;
-diff --git a/src/state-summary/state-card-cover.ts b/src/state-summary/state-card-cover.ts
-index 4019787..acbf175 100644
---- a/src/state-summary/state-card-cover.ts
-+++ b/src/state-summary/state-card-cover.ts
-@@ -1,4 +1,4 @@
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -17,6 +17,19 @@ class StateCardCover extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-display.ts b/src/state-summary/state-card-display.ts
-index b392226..3b5bd44 100755
---- a/src/state-summary/state-card-display.ts
-+++ b/src/state-summary/state-card-display.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import { classMap } from "lit/directives/class-map";
-@@ -25,6 +25,19 @@ class StateCardDisplay extends LitElement {
-   // property used only in CSS
-   @property({ type: Boolean, reflect: true }) public rtl = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog") || changedProps.has("rtl")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-event.ts b/src/state-summary/state-card-event.ts
-index 3d78442..6b9113c 100644
---- a/src/state-summary/state-card-event.ts
-+++ b/src/state-summary/state-card-event.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup } from "lit";
-+import type { CSSResultGroup, PropertyValues } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -14,6 +14,19 @@ class StateCardEvent extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render() {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-humidifier.ts b/src/state-summary/state-card-humidifier.ts
-index a855a9e..1c80be9 100644
---- a/src/state-summary/state-card-humidifier.ts
-+++ b/src/state-summary/state-card-humidifier.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- 
-@@ -16,6 +16,19 @@ class StateCardHumidifier extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-input_number.ts b/src/state-summary/state-card-input_number.ts
-index 929f3c8..c87f38e 100644
---- a/src/state-summary/state-card-input_number.ts
-+++ b/src/state-summary/state-card-input_number.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { TemplateResult } from "lit";
-+import type { PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement, nothing } from "lit";
- import { customElement, property } from "lit/decorators";
- import { debounce } from "../common/util/debounce";
-@@ -48,6 +48,19 @@ class StateCardInputNumber extends LitElement {
-     this._attachObserver();
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <state-info
-diff --git a/src/state-summary/state-card-input_select.ts b/src/state-summary/state-card-input_select.ts
-index 90d4df2..f95985a 100644
---- a/src/state-summary/state-card-input_select.ts
-+++ b/src/state-summary/state-card-input_select.ts
-@@ -1,4 +1,4 @@
--import type { TemplateResult } from "lit";
-+import type { PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import { computeStateName } from "../common/entity/compute_state_name";
-@@ -16,6 +16,19 @@ class StateCardInputSelect extends LitElement {
- 
-   @property({ attribute: false }) public stateObj!: InputSelectEntity;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     const options = this.stateObj.attributes.options.map((option) => ({
-       value: option,
-diff --git a/src/state-summary/state-card-input_text.ts b/src/state-summary/state-card-input_text.ts
-index 9467f8d..2e3376f 100644
---- a/src/state-summary/state-card-input_text.ts
-+++ b/src/state-summary/state-card-input_text.ts
-@@ -20,6 +20,19 @@ class StateCardInputText extends LitElement {
- 
-   @state() public value = "";
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog") || changedProps.has("value")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-lawn_mower.ts b/src/state-summary/state-card-lawn_mower.ts
-index 41044d5..a40dcf2 100644
---- a/src/state-summary/state-card-lawn_mower.ts
-+++ b/src/state-summary/state-card-lawn_mower.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup } from "lit";
-+import type { CSSResultGroup, PropertyValues } from "lit";
- import { LitElement, html } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -15,6 +15,19 @@ class StateCardLawnMower extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   public render() {
-     const stateObj = this.stateObj;
-     return html`
-diff --git a/src/state-summary/state-card-lock.ts b/src/state-summary/state-card-lock.ts
-index 7cc685f..a7e59db 100644
---- a/src/state-summary/state-card-lock.ts
-+++ b/src/state-summary/state-card-lock.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement, nothing } from "lit";
- import { customElement, property } from "lit/decorators";
- import { supportsFeature } from "../common/entity/supports-feature";
-@@ -17,6 +17,19 @@ class StateCardLock extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     const isLocked = this.stateObj.state === "locked";
-     const supportsOpen = supportsFeature(this.stateObj, LockEntityFeature.OPEN);
 diff --git a/src/state-summary/state-card-media_player.ts b/src/state-summary/state-card-media_player.ts
-index 57f279d..4c78904 100644
+index 901e437..fd7a85e 100644
 --- a/src/state-summary/state-card-media_player.ts
 +++ b/src/state-summary/state-card-media_player.ts
 @@ -1,5 +1,5 @@
@@ -1120,310 +471,3 @@ index 57f279d..4c78904 100644
    protected render(): TemplateResult {
      const playerObj = new HassMediaPlayerEntity(this.hass, this.stateObj);
      return html`
-diff --git a/src/state-summary/state-card-number.ts b/src/state-summary/state-card-number.ts
-index 2b7746f..7f7527d 100644
---- a/src/state-summary/state-card-number.ts
-+++ b/src/state-summary/state-card-number.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup } from "lit";
-+import type { CSSResultGroup, PropertyValues } from "lit";
- import { css, html, LitElement, nothing } from "lit";
- import { customElement, property } from "lit/decorators";
- import { debounce } from "../common/util/debounce";
-@@ -49,6 +49,19 @@ class StateCardNumber extends LitElement {
-     this._attachObserver();
-   }
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render() {
-     return html`
-       <state-info
-diff --git a/src/state-summary/state-card-scene.ts b/src/state-summary/state-card-scene.ts
-index d756dac..a9123fd 100644
---- a/src/state-summary/state-card-scene.ts
-+++ b/src/state-summary/state-card-scene.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup } from "lit";
-+import type { CSSResultGroup, PropertyValues } from "lit";
- import { html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -16,6 +16,19 @@ class StateCardScene extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render() {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-script.ts b/src/state-summary/state-card-script.ts
-index bde6761..eab700b 100644
---- a/src/state-summary/state-card-script.ts
-+++ b/src/state-summary/state-card-script.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup } from "lit";
-+import type { CSSResultGroup, PropertyValues } from "lit";
- import { html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -19,6 +19,19 @@ class StateCardScript extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render() {
-     const stateObj = this.stateObj as ScriptEntity;
-     return html`
-diff --git a/src/state-summary/state-card-select.ts b/src/state-summary/state-card-select.ts
-index 18e28f2..fd4703a 100644
---- a/src/state-summary/state-card-select.ts
-+++ b/src/state-summary/state-card-select.ts
-@@ -1,4 +1,4 @@
--import type { TemplateResult } from "lit";
-+import type { PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import { computeStateName } from "../common/entity/compute_state_name";
-@@ -16,6 +16,19 @@ class StateCardSelect extends LitElement {
- 
-   @property({ attribute: false }) public stateObj!: SelectEntity;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     const options = this.stateObj.attributes.options.map((option) => ({
-       value: option,
-diff --git a/src/state-summary/state-card-text.ts b/src/state-summary/state-card-text.ts
-index 73e957a..1318081 100644
---- a/src/state-summary/state-card-text.ts
-+++ b/src/state-summary/state-card-text.ts
-@@ -1,4 +1,4 @@
--import type { TemplateResult } from "lit";
-+import type { PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import { stopPropagation } from "../common/dom/stop_propagation";
-@@ -18,6 +18,19 @@ class StateCardText extends LitElement {
- 
-   @property({ attribute: false }) public stateObj!: TextEntity;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <state-badge .stateObj=${this.stateObj}></state-badge>
-diff --git a/src/state-summary/state-card-timer.ts b/src/state-summary/state-card-timer.ts
-index f83fdeb..721b3ce 100644
---- a/src/state-summary/state-card-timer.ts
-+++ b/src/state-summary/state-card-timer.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -15,6 +15,19 @@ class StateCardTimer extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-toggle.ts b/src/state-summary/state-card-toggle.ts
-index 68ac92b..ff18cc6 100644
---- a/src/state-summary/state-card-toggle.ts
-+++ b/src/state-summary/state-card-toggle.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/ha-entity-toggle";
-@@ -15,6 +15,19 @@ class StateCardToggle extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-update.ts b/src/state-summary/state-card-update.ts
-index baa898d..8c68b98 100755
---- a/src/state-summary/state-card-update.ts
-+++ b/src/state-summary/state-card-update.ts
-@@ -1,4 +1,4 @@
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -15,6 +15,19 @@ export class StateCardUpdate extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-vacuum.ts b/src/state-summary/state-card-vacuum.ts
-index 6f478d9..4d8c293 100644
---- a/src/state-summary/state-card-vacuum.ts
-+++ b/src/state-summary/state-card-vacuum.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -15,6 +15,19 @@ class StateCardVacuum extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">
-diff --git a/src/state-summary/state-card-water_heater.ts b/src/state-summary/state-card-water_heater.ts
-index 06fd81b..aeb0f3f 100644
---- a/src/state-summary/state-card-water_heater.ts
-+++ b/src/state-summary/state-card-water_heater.ts
-@@ -1,5 +1,5 @@
- import type { HassEntity } from "home-assistant-js-websocket";
--import type { CSSResultGroup, TemplateResult } from "lit";
-+import type { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
- import { css, html, LitElement } from "lit";
- import { customElement, property } from "lit/decorators";
- import "../components/entity/state-info";
-@@ -15,6 +15,19 @@ class StateCardWaterHeater extends LitElement {
- 
-   @property({ attribute: "in-dialog", type: Boolean }) public inDialog = false;
- 
-+  protected shouldUpdate(changedProps: PropertyValues): boolean {
-+    if (changedProps.has("stateObj") || changedProps.has("inDialog")) return true;
-+    if (!changedProps.has("hass")) return false;
-+    const oldHass = changedProps.get("hass");
-+    if (!oldHass) return true;
-+    if (oldHass.locale !== this.hass!.locale ||
-+        oldHass.localize !== this.hass!.localize ||
-+        oldHass.formatEntityState !== this.hass!.formatEntityState ||
-+        oldHass.formatEntityAttributeName !== this.hass!.formatEntityAttributeName ||
-+        oldHass.formatEntityAttributeValue !== this.hass!.formatEntityAttributeValue) return true;
-+    return false;
-+  }
-+
-   protected render(): TemplateResult {
-     return html`
-       <div class="horizontal justified layout">

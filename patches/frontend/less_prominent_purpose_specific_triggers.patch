@@ -43,10 +43,10 @@ index 8c70dee..c850645 100644
    },
    {
 diff --git a/src/data/trigger.ts b/src/data/trigger.ts
-index 9ff8239..e4e0041 100644
+index fe40f79..2d4f761 100644
 --- a/src/data/trigger.ts
 +++ b/src/data/trigger.ts
-@@ -11,9 +11,16 @@ import type {
+@@ -11,9 +11,17 @@ import type {
  import type { Selector, TargetSelector } from "./selector";
  
  export const TRIGGER_COLLECTIONS: AutomationElementGroupCollection[] = [
@@ -56,6 +56,7 @@ index 9ff8239..e4e0041 100644
 +    groups: {
 +      device: {},
 +      entity: { icon: mdiShape, members: { state: {}, numeric_state: {} } },
++      event: { members: { event: {} }, domains: ["event"] },
 +    },
 +  },
    {
@@ -64,7 +65,7 @@ index 9ff8239..e4e0041 100644
        time: {
          icon: mdiClockOutline,
          members: {
-@@ -34,15 +41,12 @@ export const TRIGGER_COLLECTIONS: AutomationElementGroupCollection[] = [
+@@ -33,16 +41,12 @@ export const TRIGGER_COLLECTIONS: AutomationElementGroupCollection[] = [
        template: {},
        webhook: {},
        persistent_notification: {},
@@ -77,96 +78,73 @@ index 9ff8239..e4e0041 100644
      groups: {
 -      device: {},
 -      entity: { icon: mdiShape, members: { state: {}, numeric_state: {} } },
+-      event: { members: { event: {} }, domains: ["event"] },
 +      dynamicGroups: {},
 +      helpers: {},
      },
    },
    {
 diff --git a/src/panels/config/automation/add-automation-element-dialog.ts b/src/panels/config/automation/add-automation-element-dialog.ts
-index bd3763a..f08655d 100644
+index 6c589c1..a33103f 100644
 --- a/src/panels/config/automation/add-automation-element-dialog.ts
 +++ b/src/panels/config/automation/add-automation-element-dialog.ts
-@@ -216,7 +216,7 @@ class DialogAddAutomationElement
+@@ -224,7 +224,7 @@ class DialogAddAutomationElement extends DialogMixin<AddAutomationElementDialogP
  
    @state() private _selectedTarget?: SingleHassServiceTarget;
  
--  @state() private _tab: "targets" | "groups" | "blocks" = "targets";
-+  @state() private _tab: "targets" | "groups" | "blocks" = "groups";
+-  @state() private _tab: AddElementTab = "targets";
++  @state() private _tab: AddElementTab = "groups";
  
    @state() private _filter = "";
  
-@@ -398,7 +398,7 @@ class DialogAddAutomationElement
-     this._selectedCollectionIndex = undefined;
-     this._selectedGroup = undefined;
-     this._selectedTarget = undefined;
--    this._tab = "targets";
-+    this._tab = "groups";
-     this._filter = "";
-     this._manifests = undefined;
-     this._domains = undefined;
-@@ -583,29 +583,30 @@ class DialogAddAutomationElement
-   private _renderContent() {
-     const automationElementType = this._params!.type;
- 
--    const tabButtons = [
--      {
-+      const tabButtons = [
-+        {
-+          label: this.hass.localize(
-+            "ui.panel.config.automation.editor.tabs.type"
-+          ),
-+          value: "groups",
-+        },
-+      ];
-+
-+      if (this._params?.type !== "trigger") {
-+        tabButtons.push({
-+          label: this.hass.localize("ui.panel.config.automation.editor.blocks"),
-+          value: "blocks",
-+        });
-+      }
-+
+@@ -932,10 +932,6 @@ class DialogAddAutomationElement extends DialogMixin<AddAutomationElementDialogP
+   private _getTabButtons = memoizeOne(
+     (type: AddElementType, localize: ElementSources["localize"]) => {
+       const tabButtons = [
+-        {
+-          label: localize("ui.panel.config.automation.editor.tabs.target"),
+-          value: "targets",
+-        },
+         {
+           label: localize("ui.panel.config.automation.editor.tabs.type"),
+           value: "groups",
+@@ -947,6 +943,10 @@ class DialogAddAutomationElement extends DialogMixin<AddAutomationElementDialogP
+           value: "blocks",
+         });
+       }
 +      tabButtons.push({
-         label: this.hass.localize(
-           "ui.panel.config.automation.editor.tabs.target"
-         ),
-         value: "targets",
--      },
--      {
--        label: this.hass.localize(
--          "ui.panel.config.automation.editor.tabs.type"
--        ),
--        value: "groups",
--      },
--    ];
--
--    if (this._params?.type !== "trigger") {
--      tabButtons.push({
--        label: this.hass.localize("ui.panel.config.automation.editor.blocks"),
--        value: "blocks",
-       });
--    }
- 
--    const hideCollections =
-+      const hideCollections =
-       this._filter ||
-       this._tab === "blocks" ||
-       this._tab === "targets" ||
-@@ -739,13 +740,15 @@ class DialogAddAutomationElement
-                       divider
-                     ></ha-automation-add-element-paste>
-                     ${collections.map(
--                      (collection) => html`
-+                      (collection, collectionIdx) => html`
-                         ${
-                           collection.titleKey && collection.groups.length
-                             ? html`<ha-section-title>
-                                 ${this.hass.localize(collection.titleKey)}
-                               </ha-section-title>`
--                            : nothing
-+                            : collectionIdx > 0
-+                              ? html`<wa-divider></wa-divider>`
-+                              : nothing
-                         }
-                         ${repeat(
-                           collection.groups,
++        label: localize("ui.panel.config.automation.editor.tabs.target"),
++        value: "targets",
++      });
+       return tabButtons;
+     }
+   );
+diff --git a/src/panels/config/automation/add-automation-element/ha-automation-add-groups.ts b/src/panels/config/automation/add-automation-element/ha-automation-add-groups.ts
+index 2e40b21..8e2c2ff 100644
+--- a/src/panels/config/automation/add-automation-element/ha-automation-add-groups.ts
++++ b/src/panels/config/automation/add-automation-element/ha-automation-add-groups.ts
+@@ -1,3 +1,4 @@
++import "@home-assistant/webawesome/dist/components/divider/divider";
+ import type { ContextType } from "@lit/context";
+ import { css, html, LitElement, nothing, type PropertyValues } from "lit";
+ import { customElement, property, query, state } from "lit/decorators";
+@@ -119,7 +120,7 @@ export class HaAutomationAddGroups extends LitElement {
+             : nothing
+         }
+         ${this.collections.map(
+-          (collection) => html`
++          (collection, collectionIdx) => html`
+             ${
+               collection.groups.length > 0 &&
+               (!!collection.titleKey || this.recentElements.length > 0)
+@@ -132,7 +133,9 @@ export class HaAutomationAddGroups extends LitElement {
+                           )
+                     }
+                   </ha-section-title>`
+-                : nothing
++                : collectionIdx > 0
++                  ? html`<wa-divider></wa-divider>`
++                  : nothing
+             }
+             ${repeat(
+               collection.groups,
